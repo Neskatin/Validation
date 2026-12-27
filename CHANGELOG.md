@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- Native AOT and trimming compatibility for `SecureHive.Validation` and `SecureHive.Validation.AspNetCore`.
+- Native AOT sample, run by `make aot`.
+
+### Fixed
+
+- `[IsInEnum]` no longer throws `NotSupportedException` for `[Flags]` enums in Native AOT apps.
+
+## [1.0.1] - 2026-12-27
+
+### Changed
+
+- Rewrote and condensed `README.md`.
+
+### Fixed
+
+- Fixed the GitHub Actions deployment environment name.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

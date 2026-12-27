@@ -38,7 +38,7 @@ public sealed class IsInEnumAttribute : ValidationAttribute
         var valueBits = ToUInt64(value);
         var definedBits = 0UL;
 
-        foreach (var definedValue in Enum.GetValues(enumType))
+        foreach (var definedValue in Enum.GetValuesAsUnderlyingType(enumType))
         {
             definedBits |= ToUInt64(definedValue);
         }
