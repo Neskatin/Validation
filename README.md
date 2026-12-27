@@ -65,6 +65,8 @@ public partial class User
 
 Keep validated types `partial`; enclosing types must also be `partial` if the validated type is nested inside another type.
 
+Rules on accessible properties inherited from base classes are included, even if the base class has no `[ValidatableObject]`. An overriding property keeps the base property's rules unless it redeclares the same attribute; a property hidden with `new` does not. Regex factory methods used by inherited properties must be accessible to the derived type, for example `protected`. Custom validation methods are not inherited.
+
 ## Validation attributes
 
 Every validation attribute accepts optional `Code` and `Description` properties. Unless overridden, the error code is `Validation.` followed by the attribute name without the `Attribute` suffix, such as `Validation.Required`.

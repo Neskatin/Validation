@@ -90,7 +90,8 @@ public sealed partial class ValidationGenerator
             string? dataClassification,
             ImmutableArray<ValidationAttributeSource> attributes,
             NestedValidationKind nestedValidation,
-            bool canBeNull
+            bool canBeNull,
+            bool isNullableValueType
         )
         {
             Name = name;
@@ -99,6 +100,7 @@ public sealed partial class ValidationGenerator
             Attributes = attributes;
             NestedValidation = nestedValidation;
             CanBeNull = canBeNull;
+            IsNullableValueType = isNullableValueType;
         }
 
         public string Name { get; }
@@ -112,6 +114,8 @@ public sealed partial class ValidationGenerator
         public NestedValidationKind NestedValidation { get; }
 
         public bool CanBeNull { get; }
+
+        public bool IsNullableValueType { get; }
     }
 
     private enum NestedValidationKind

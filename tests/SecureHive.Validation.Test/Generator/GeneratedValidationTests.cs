@@ -197,6 +197,250 @@ public sealed partial class GeneratedValidationTests
         }
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void Validate_NarrowNumericDeniedValues_PreservesArgumentTypes(int value, bool expectedError)
+    {
+        // Arrange
+        var request = new NarrowDeniedRequest
+        {
+            Byte = (byte)value,
+            SByte = (sbyte)-value,
+            Short = (short)-value,
+            UShort = (ushort)value
+        };
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.Equal(expectedError, result.IsError);
+        if (expectedError)
+            Assert.Equal(4, result.Errors.Count);
+    }
+
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(101, true)]
+    public void Validate_ShortRange_ComparesAgainstShortBounds(short value, bool expectedError)
+    {
+        // Arrange
+        var request = new ShortRangeRequest { Value = value };
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.Equal(expectedError, result.IsError);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("valid", false)]
+    [InlineData("", true)]
+    public void Validate_NullableStructChild_ValidatesPresentChild(string? name, bool expectedError)
+    {
+        // Arrange
+        var request = new NullableStructParentRequest { Child = name is null ? null : new StructChild { Name = name } };
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.Equal(expectedError, result.IsError);
+        if (expectedError)
+            Assert.Equal("Validation.Required", Assert.Single(result.Errors).Code);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValidateAsync_NullableAsyncStructChild_ValidatesPresentChild(bool hasChild)
+    {
+        // Arrange
+        var request = new NullableAsyncStructParentRequest { Child = hasChild ? new AsyncStructChild() : null };
+
+        // Act
+        var result = await request.ValidateAsync(new TestServiceProvider(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(hasChild, result.IsError);
+        if (hasChild)
+            Assert.Equal("AsyncStruct.Invalid", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
+    public void Validate_InheritedProperties_ValidatesBaseRulesBeforeDerivedRules()
+    {
+        // Arrange
+        var request = new DerivedRequest { InheritedCode = "123", Confirmation = "different" };
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.Equal(
+            ["InheritedName", "InheritedCode", "Confirmation"],
+            result.Errors.Select(static error => error.Metadata![ValidationMetadataKeys.PropertyName])
+        );
+    }
+
+    [Fact]
+    public void Validate_ValidInheritedProperties_ReturnsSuccess()
+    {
+        // Arrange
+        var request = new DerivedRequest { InheritedName = "name", InheritedCode = "abc", Confirmation = "name" };
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.False(result.IsError);
+    }
+
+    [Fact]
+    public void Validate_OverriddenAndHiddenProperties_ValidatesEachPropertyOnce()
+    {
+        // Arrange
+        var request = new OverridingRequest();
+
+        // Act
+        var result = request.Validate();
+
+        // Assert
+        Assert.Equal(
+            ["Validation.Required", "Custom.Redeclared"],
+            result.Errors.Select(static error => error.Code)
+        );
+        Assert.Equal("The Base label field is required.", result.Errors[0].Description);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_InheritedAsyncChild_PropagatesAsyncValidationToParent()
+    {
+        // Arrange
+        var request = new InheritedAsyncParentRequest { Request = new() { Child = new() } };
+
+        // Act
+        var result = await request.ValidateAsync(new TestServiceProvider(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Async.Invalid", Assert.Single(result.Errors).Code);
+    }
+
+    [ValidatableObject]
+    private sealed partial class NarrowDeniedRequest
+    {
+        [DeniedValues((byte)1)]
+        public byte Byte { get; init; }
+
+        [DeniedValues((sbyte)-1)]
+        public sbyte SByte { get; init; }
+
+        [DeniedValues((short)-1)]
+        public short Short { get; init; }
+
+        [DeniedValues((ushort)1)]
+        public ushort UShort { get; init; }
+    }
+
+    [ValidatableObject]
+    private sealed partial class ShortRangeRequest
+    {
+        [Range((short)0, (short)100)]
+        public short Value { get; init; }
+    }
+
+    [ValidatableObject]
+    private sealed partial class NullableStructParentRequest
+    {
+        public StructChild? Child { get; init; }
+    }
+
+    [ValidatableObject]
+    private partial struct StructChild
+    {
+        [Required]
+        public string? Name { get; init; }
+    }
+
+    [ValidatableObject]
+    private sealed partial class NullableAsyncStructParentRequest
+    {
+        public AsyncStructChild? Child { get; init; }
+    }
+
+    [ValidatableObject]
+    private partial struct AsyncStructChild
+    {
+        public string? Name { get; init; }
+
+        [ValidationCustomization]
+        private readonly Task ValidateCustomAsync(ValidationContext context)
+        {
+            if (Name is null)
+                context.ValidationFailed("Child", "AsyncStruct.Invalid", "Child is invalid.");
+            return Task.CompletedTask;
+        }
+    }
+
+    private abstract class BaseRequest
+    {
+        [Required]
+        public string? InheritedName { get; init; }
+
+        [Regex(typeof(BaseRequest), nameof(CreateCodeRegex))]
+        public string? InheritedCode { get; init; }
+
+        protected static Regex CreateCodeRegex() => new("^[a-z]+$", RegexOptions.CultureInvariant);
+    }
+
+    [ValidatableObject]
+    private sealed partial class DerivedRequest : BaseRequest
+    {
+        [Compare(nameof(InheritedName))]
+        public string? Confirmation { get; init; }
+    }
+
+    private abstract class VirtualRequest
+    {
+        [DisplayName("Base label")]
+        [Required]
+        public virtual string? Inherited { get; init; }
+
+        [Required(Code = "Custom.Base")]
+        public virtual string? Redeclared { get; init; }
+
+        [Required]
+        public string? Hidden { get; init; }
+    }
+
+    [ValidatableObject]
+    private sealed partial class OverridingRequest : VirtualRequest
+    {
+        public override string? Inherited { get; init; }
+
+        [Required(Code = "Custom.Redeclared")]
+        public override string? Redeclared { get; init; }
+
+        public new string? Hidden { get; init; }
+    }
+
+    private abstract class AsyncBaseRequest
+    {
+        public AsyncChildRequest? Child { get; init; }
+    }
+
+    [ValidatableObject]
+    private sealed partial class InheritedAsyncRequest : AsyncBaseRequest;
+
+    [ValidatableObject]
+    private sealed partial class InheritedAsyncParentRequest
+    {
+        public InheritedAsyncRequest? Request { get; init; }
+    }
+
     [ValidatableObject]
     private sealed partial class CustomRequest
     {

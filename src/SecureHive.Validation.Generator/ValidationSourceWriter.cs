@@ -327,7 +327,7 @@ public sealed partial class ValidationGenerator
             builder.Append("await ");
 
         builder.Append(property.Name);
-        builder.Append('.');
+        builder.Append(property.IsNullableValueType ? ".Value." : ".");
         builder.Append(methodCall);
         if (awaitCall)
             builder.Append(".ConfigureAwait(false)");

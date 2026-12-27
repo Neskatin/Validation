@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -6,9 +7,9 @@ namespace SecureHive.Validation.Generator;
 
 public sealed partial class ValidationGenerator
 {
-    private static DisplayNameAttributeSource? GetDisplayNameSource(IPropertySymbol property)
+    private static DisplayNameAttributeSource? GetDisplayNameSource(ImmutableArray<AttributeData> attributes)
     {
-        foreach (var attribute in property.GetAttributes())
+        foreach (var attribute in attributes)
         {
             var attributeName = attribute.AttributeClass?.ToDisplayString();
 
@@ -31,9 +32,9 @@ public sealed partial class ValidationGenerator
         return null;
     }
 
-    private static string? GetDataClassification(IPropertySymbol property)
+    private static string? GetDataClassification(ImmutableArray<AttributeData> attributes)
     {
-        foreach (var attribute in property.GetAttributes())
+        foreach (var attribute in attributes)
         {
             if (attribute.AttributeClass?.ToDisplayString() == DataClassificationAttributeName)
                 return attribute.ConstructorArguments.Length == 1
@@ -127,10 +128,7 @@ public sealed partial class ValidationGenerator
             if (regexFactory is not null)
             {
                 var containingType = regexFactory.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                var factoryCall = SymbolEqualityComparer.Default.Equals(regexFactory.ContainingType, property.ContainingType)
-                    ? $"{regexFactory.Name}()"
-                    : $"{containingType}.{regexFactory.Name}()";
-                var creation = $"new global::SecureHive.Validation.RegexAttribute({factoryCall})";
+                var creation = $"new global::SecureHive.Validation.RegexAttribute({containingType}.{regexFactory.Name}())";
                 var namedArguments = new List<string>();
 
                 foreach (var argument in attribute.NamedArguments)
@@ -199,10 +197,10 @@ public sealed partial class ValidationGenerator
             string value => SymbolDisplay.FormatLiteral(value, true),
             char value => SymbolDisplay.FormatLiteral(value, true),
             bool value => value ? "true" : "false",
-            byte value => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            sbyte value => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            short value => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ushort value => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            byte value => "(byte)" + value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            sbyte value => "(sbyte)" + value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            short value => "(short)" + value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ushort value => "(ushort)" + value.ToString(System.Globalization.CultureInfo.InvariantCulture),
             int value => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
             uint value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "U",
             long value => value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "L",

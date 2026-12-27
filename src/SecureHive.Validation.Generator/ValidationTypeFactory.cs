@@ -14,11 +14,10 @@ public sealed partial class ValidationGenerator
 
         var type = (INamedTypeSymbol)context.TargetSymbol;
 
-        var candidateProperties = type
-            .GetMembers()
-            .OfType<IPropertySymbol>()
-            .Where(static property => !property.IsStatic && property.GetMethod is not null && property.Parameters.Length == 0)
-            .Select(CreateValidationProperty)
+        var compilation = context.SemanticModel.Compilation;
+        var readableProperties = GetReadableProperties(type, compilation);
+        var candidateProperties = readableProperties
+            .Select(property => CreateValidationProperty(property, readableProperties, compilation))
             .ToImmutableArray();
         var comparisonTargets = new HashSet<string>(candidateProperties
             .SelectMany(static property => property.Attributes)
@@ -42,6 +41,60 @@ public sealed partial class ValidationGenerator
             type.Locations.FirstOrDefault(),
             ToHintName(type)
         );
+    }
+
+    /// <summary>
+    /// Gets the readable instance properties of a type, base types first, without hidden or overridden members.
+    /// </summary>
+    private static ImmutableArray<IPropertySymbol> GetReadableProperties(INamedTypeSymbol type, Compilation compilation)
+    {
+        var properties = new List<IPropertySymbol>();
+        var visitedNames = new HashSet<string>();
+
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            var accessibleMembers = current
+                .GetMembers()
+                .Where(member => compilation.IsSymbolAccessibleWithin(member, type, type))
+                .ToImmutableArray();
+
+            properties.InsertRange(0, accessibleMembers
+                .OfType<IPropertySymbol>()
+                .Where(property =>
+                    !visitedNames.Contains(property.Name) &&
+                    !property.IsStatic &&
+                    property.Parameters.Length == 0 &&
+                    property.GetMethod is not null &&
+                    compilation.IsSymbolAccessibleWithin(property.GetMethod, type, type)
+                ));
+
+            // An override that only declares a setter still exposes the inherited getter.
+            visitedNames.UnionWith(accessibleMembers
+                .Where(static member => member is not IPropertySymbol { IsOverride: true, GetMethod: null })
+                .Select(static member => member.Name));
+        }
+
+        return properties.ToImmutableArray();
+    }
+
+    /// <summary>
+    /// Gets the attributes of a property, including those of overridden properties that are not redeclared.
+    /// </summary>
+    private static ImmutableArray<AttributeData> GetEffectiveAttributes(IPropertySymbol property)
+    {
+        var attributes = property.GetAttributes();
+
+        for (var overridden = property.OverriddenProperty; overridden is not null; overridden = overridden.OverriddenProperty)
+        {
+            var declaredAttributes = attributes;
+            attributes = attributes.AddRange(overridden.GetAttributes().Where(inherited =>
+                !declaredAttributes.Any(declared =>
+                    SymbolEqualityComparer.Default.Equals(declared.AttributeClass, inherited.AttributeClass)
+                )
+            ));
+        }
+
+        return attributes;
     }
 
     private static CustomizationMethod? GetCustomizationMethod(INamedTypeSymbol type) =>
@@ -83,14 +136,18 @@ public sealed partial class ValidationGenerator
     private static bool IsType(ITypeSymbol type, string metadataName) =>
         type.ToDisplayString() == metadataName;
 
-    private static ValidationProperty CreateValidationProperty(IPropertySymbol property)
+    private static ValidationProperty CreateValidationProperty(
+        IPropertySymbol property,
+        ImmutableArray<IPropertySymbol> readableProperties,
+        Compilation compilation
+    )
     {
-        var attributeData = property
-            .GetAttributes()
+        var effectiveAttributes = GetEffectiveAttributes(property);
+        var attributeData = effectiveAttributes
             .Where(static attribute => InheritsFrom(attribute.AttributeClass, ValidationAttributeName))
             .ToImmutableArray();
         var attributes = ImmutableArray.CreateBuilder<ValidationAttributeSource>(attributeData.Length);
-        var displayName = GetDisplayNameSource(property);
+        var displayName = GetDisplayNameSource(effectiveAttributes);
 
         for (var i = 0; i < attributeData.Length; i++)
         {
@@ -104,21 +161,25 @@ public sealed partial class ValidationGenerator
             attributes.Add(new(
                 variableName,
                 creation,
-                ToComparisonExpression(attributeData[i], property)
+                ToComparisonExpression(attributeData[i], readableProperties)
             ));
         }
 
         return new(
             property.Name,
             displayName,
-            GetDataClassification(property),
+            GetDataClassification(effectiveAttributes),
             attributes.ToImmutable(),
-            GetNestedValidationKind(property.Type),
-            CanBeNull(property.Type)
+            GetNestedValidationKind(property.Type, compilation),
+            CanBeNull(property.Type),
+            IsNullableValueType(property.Type)
         );
     }
 
-    private static string? ToComparisonExpression(AttributeData attribute, IPropertySymbol property)
+    private static string? ToComparisonExpression(
+        AttributeData attribute,
+        ImmutableArray<IPropertySymbol> readableProperties
+    )
     {
         if (attribute.AttributeClass?.ToDisplayString() != CompareAttributeName)
             return null;
@@ -128,21 +189,14 @@ public sealed partial class ValidationGenerator
         if (string.IsNullOrWhiteSpace(otherProperty))
             return null;
 
-        var otherPropertySymbol = property.ContainingType
-            .GetMembers(otherProperty!)
-            .OfType<IPropertySymbol>()
-            .FirstOrDefault(static candidate =>
-                !candidate.IsStatic &&
-                candidate.GetMethod is not null &&
-                candidate.Parameters.Length == 0
-            );
-
-        return otherPropertySymbol is null ? null : otherProperty;
+        return readableProperties.Any(candidate => candidate.Name == otherProperty) ? otherProperty : null;
     }
 
-    private static NestedValidationKind GetNestedValidationKind(ITypeSymbol type)
+    private static NestedValidationKind GetNestedValidationKind(ITypeSymbol type, Compilation compilation)
     {
-        if (RequiresAsyncValidation(type, new()))
+        type = UnwrapNullable(type);
+
+        if (RequiresAsyncValidation(type, compilation, new()))
             return NestedValidationKind.Async;
 
         if (RequiresSyncValidation(type))
@@ -151,8 +205,10 @@ public sealed partial class ValidationGenerator
         return NestedValidationKind.None;
     }
 
-    private static bool RequiresAsyncValidation(ITypeSymbol type, HashSet<string> visitedTypes)
+    private static bool RequiresAsyncValidation(ITypeSymbol type, Compilation compilation, HashSet<string> visitedTypes)
     {
+        type = UnwrapNullable(type);
+
         if (ImplementsInterface(type, AsyncValidatableObjectName))
             return true;
 
@@ -166,12 +222,9 @@ public sealed partial class ValidationGenerator
         if (GetCustomizationMethod(namedType) is { IsAsync: true })
             return true;
 
-        foreach (var property in namedType
-            .GetMembers()
-            .OfType<IPropertySymbol>()
-            .Where(static property => !property.IsStatic && property.GetMethod is not null && property.Parameters.Length == 0))
+        foreach (var property in GetReadableProperties(namedType, compilation))
         {
-            if (RequiresAsyncValidation(property.Type, visitedTypes))
+            if (RequiresAsyncValidation(property.Type, compilation, visitedTypes))
                 return true;
         }
 
@@ -189,6 +242,12 @@ public sealed partial class ValidationGenerator
         type.GetAttributes().Any(static attribute =>
             attribute.AttributeClass?.ToDisplayString() == ValidatableObjectAttributeName
         );
+
+    private static bool IsNullableValueType(ITypeSymbol type) =>
+        type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+
+    private static ITypeSymbol UnwrapNullable(ITypeSymbol type) =>
+        IsNullableValueType(type) ? ((INamedTypeSymbol)type).TypeArguments[0] : type;
 
     private static bool CanBeNull(ITypeSymbol type) =>
         type.IsReferenceType || type.NullableAnnotation == NullableAnnotation.Annotated;
