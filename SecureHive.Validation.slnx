@@ -25,14 +25,22 @@
     <File Path="renovate.json5" />
   </Folder>
   <Folder Name="/workflows/">
-    <File Path=".github\workflows\deployment.yml.disabled" />
-    <File Path=".github\workflows\nightly.yml.disabled" />
-    <File Path=".github\workflows\pr.yml.disabled" />
+    <File Path=".github\workflows\deployment.yml" />
+    <File Path=".github\workflows\nightly.yml" />
+    <File Path=".github\workflows\pr.yml" />
   </Folder>
   <Folder Name="/src/">
     <File Path="src\Directory.Build.props" />
+    <Project Path="src/SecureHive.Validation.AspNetCore/SecureHive.Validation.AspNetCore.csproj" />
+    <Project Path="src/SecureHive.Validation.Generator/SecureHive.Validation.Generator.csproj" />
+    <Project Path="src/SecureHive.Validation/SecureHive.Validation.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/SecureHive.Validation.Sample/SecureHive.Validation.Sample.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests\Directory.Build.props" />
+    <Project Path="tests/SecureHive.Validation.AspNetCore.IntegrationTest/SecureHive.Validation.AspNetCore.IntegrationTest.csproj" />
+    <Project Path="tests/SecureHive.Validation.Test/SecureHive.Validation.Test.csproj" />
   </Folder>
 </Solution>

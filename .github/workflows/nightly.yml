@@ -2,7 +2,7 @@
 # Workflow: nightly.yml
 #
 # Purpose:
-#   Nightly validation for Blueprint.Dotnet.
+#   Nightly validation for SecureHive.Validation.
 #
 # Supports:
 #   - GitHub-hosted runners

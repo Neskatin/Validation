@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Registration.UserName" xml:space="preserve"><value>User name</value></data>
+  <data name="Registration.Name.Required" xml:space="preserve"><value>{DisplayName} is required.</value></data>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>{PropertyName} is required (resource).</value>
+  </data>
+  <data name="Validation.Classified" xml:space="preserve">
+    <value>Value {Value} is invalid.</value>
+  </data>
+</root>
