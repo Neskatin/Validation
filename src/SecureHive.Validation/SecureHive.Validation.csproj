@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
     <Description>
       Source-generated object validation for .NET applications with SecureHive.ErrorOr errors.
     </Description>

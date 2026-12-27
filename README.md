@@ -8,6 +8,7 @@ Source-generated object validation for .NET. Put attributes on your model, call 
 
 - Validation code is generated at compile time; no service registration is needed.
 - Nested objects, custom rules, and async rules with dependency injection are supported.
+- Compatible with Native AOT and trimming.
 - Optional ASP.NET Core package: automatic Minimal API validation with translated error messages.
 
 | Package                            | Use it for                                                        |
@@ -294,6 +295,26 @@ public string? UserName { get; init; }
 
 Missing keys fall back to the original text. Only the HTTP response is translated; calling `Validate()` directly always returns the original descriptions. Request localization middleware is not needed.
 
+## Native AOT
+
+Both packages work in apps published with `PublishAot`. `Validate()` and `ValidateAsync()` need no extra setup.
+
+For Minimal APIs, use source-generated JSON for your request types and register problem details, which provides the JSON metadata for the `400` response:
+
+```csharp
+var builder = WebApplication.CreateSlimBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonContext.Default));
+builder.Services.AddProblemDetails();
+builder.Services.AddSecureHiveValidation();
+
+[JsonSerializable(typeof(User))]
+internal partial class AppJsonContext : JsonSerializerContext;
+```
+
+See the [Native AOT sample](https://github.com/Neskatin/Validation/tree/main/samples/SecureHive.Validation.Sample.AotApp) for a complete app.
+
 ## Troubleshooting
 
 | Problem                                | Check                                                                                                       |
@@ -302,6 +323,7 @@ Missing keys fall back to the original text. Only the HTTP response is translate
 | `Validate()` does not exist            | The type or a nested object has async rules: call `ValidateAsync`. Otherwise, check `[ValidatableObject]`.  |
 | Custom method is never called          | It must be a non-static `void`, `Task`, or `ValueTask` method taking a `ValidationContext`.                 |
 | Invalid requests reach the handler     | `AddSecureHiveValidation()` is missing, or the endpoint uses `.DisableValidation()`.                        |
+| AOT app returns `500` instead of `400` | `AddProblemDetails()` is missing. See [Native AOT](#native-aot).                                            |
 
 ## Sample
 
@@ -324,6 +346,7 @@ You need the .NET SDK version from `global.json` and the package source from [In
 
 ```bash
 make test    # run all tests
+make aot     # publish and run the Native AOT sample (needs clang or gcc)
 make check   # run everything required before a pull request
 make help    # list all other commands
 ```
