@@ -5,24 +5,9 @@
 [![Deployment](https://github.com/Neskatin/Validation/actions/workflows/deployment.yml/badge.svg)](https://github.com/Neskatin/Validation/actions/workflows/deployment.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Source-generated object validation for .NET 11 applications. Declare rules on your models, call the generated validator, and receive structured errors through `SecureHive.ErrorOr`. An optional ASP.NET Core package validates Minimal API requests automatically and translates validation messages using `.resx` resources.
+Source-generated object validation for .NET applications. Declare rules on your models, call the generated validator, and receive structured errors through `SecureHive.ErrorOr`. An optional ASP.NET Core package validates Minimal API requests automatically and translates validation messages using `.resx` resources.
 
 The generator emits direct calls to validation rules and nested validators at compile time. Standalone object validation requires no service registration.
-
-## Contents
-
-- [Installation](#installation)
-- [Quick start](#quick-start)
-- [Validation attributes](#validation-attributes)
-- [Nested objects and collections](#nested-objects-and-collections)
-- [Minimal APIs](#minimal-apis)
-- [Translating validation errors](#translating-validation-errors)
-- [Custom validation](#custom-validation)
-- [Error descriptions and metadata](#error-descriptions-and-metadata)
-- [Sensitive values](#sensitive-values)
-- [Custom validation attributes](#custom-validation-attributes)
-- [Samples and troubleshooting](#samples-and-troubleshooting)
-- [Development](#development)
 
 ## Installation
 
