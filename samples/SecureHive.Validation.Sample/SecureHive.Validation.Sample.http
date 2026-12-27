@@ -1,0 +1,101 @@
+@hostAddress = https://localhost:7180
+
+### List the available sample cases
+GET {{hostAddress}}/
+Accept: application/json
+
+### Synchronous validation - valid request returns 200
+POST {{hostAddress}}/synchronous/registrations
+Content-Type: application/json
+
+{
+  "userName": "alex",
+  "age": 32
+}
+
+### Synchronous validation - invalid request returns 400
+POST {{hostAddress}}/synchronous/registrations
+Content-Type: application/json
+
+{
+  "userName": "",
+  "age": 16
+}
+
+### Localized synchronous validation - German resources via de-CH fallback
+POST {{hostAddress}}/synchronous/registrations
+Content-Type: application/json
+Accept-Language: de-CH,de;q=0.9,en;q=0.5
+
+{
+  "userName": "",
+  "age": 16
+}
+
+### Localized synchronous validation - no header uses the neutral English resources
+POST {{hostAddress}}/synchronous/registrations
+Content-Type: application/json
+
+{
+  "userName": "ab",
+  "age": 16
+}
+
+### Asynchronous validation - available user name returns 200
+POST {{hostAddress}}/asynchronous/registrations
+Content-Type: application/json
+
+{
+  "userName": "alex"
+}
+
+### Asynchronous validation - unavailable user name returns 400
+POST {{hostAddress}}/asynchronous/registrations
+Content-Type: application/json
+
+{
+  "userName": "admin"
+}
+
+### Localized asynchronous validation - custom error code translated to German
+POST {{hostAddress}}/asynchronous/registrations
+Content-Type: application/json
+Accept-Language: de
+
+{
+  "userName": "admin"
+}
+
+### Collection validation - valid items return 200
+POST {{hostAddress}}/collections/registrations
+Content-Type: application/json
+
+[
+  {
+    "name": "First"
+  },
+  {
+    "name": "Second"
+  }
+]
+
+### Collection validation - invalid item returns an indexed 400 error
+POST {{hostAddress}}/collections/registrations
+Content-Type: application/json
+
+[
+  {
+    "name": "First"
+  },
+  {
+    "name": null
+  }
+]
+
+### Disabled validation - invalid request still reaches the endpoint
+POST {{hostAddress}}/validation-disabled/registrations
+Content-Type: application/json
+
+{
+  "name": null
+}

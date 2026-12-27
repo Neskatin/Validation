@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Registration.UserName" xml:space="preserve"><value>Benutzername</value></data>
+  <data name="Registration.Age" xml:space="preserve"><value>Alter</value></data>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>{DisplayName} ist erforderlich.</value>
+  </data>
+  <data name="Validation.Length" xml:space="preserve">
+    <value>{DisplayName} muss zwischen {MinimumLength} und {MaximumLength} Zeichen lang sein.</value>
+  </data>
+  <data name="Validation.Range" xml:space="preserve">
+    <value>{DisplayName} muss zwischen {Minimum} und {Maximum} liegen.</value>
+  </data>
+  <data name="Registration.UserName.Taken" xml:space="preserve">
+    <value>{DisplayName} ist bereits vergeben.</value>
+  </data>
+</root>

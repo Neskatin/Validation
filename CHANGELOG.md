@@ -1,22 +1,16 @@
-# Change Log - Blueprint.Dotnet
+# Changelog - SecureHive.Validation
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](http://keepachangelog.com/)
-and this project adheres to [Semantic Versioning](http://semver.org/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/)
+and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - yyyy-mm-dd
-
-Here we write upgrading notes for brands. It's a team effort to make them as
-straightforward as possible.
+## [1.0.0] - 2026-12-27
 
 ### Added
 
-- [PROJECTNAME-XXXX](http://tickets.projectname.com/browse/PROJECTNAME-XXXX)
-  MINOR Ticket title goes here.
-- [PROJECTNAME-YYYY](http://tickets.projectname.com/browse/PROJECTNAME-YYYY)
-  PATCH Ticket title goes here.
-
-### Changed
-
-### Fixed
+- Initial release of `SecureHive.Validation` and `SecureHive.Validation.AspNetCore` targeting `net11.0`.
+- Source-generated validation for `[ValidatableObject]` types with synchronous, asynchronous, custom, and nested validation support.
+- Built-in validation attributes for required values, lengths, ranges, comparisons, regular expressions, enums, allowed/denied values, and Base64 strings, plus custom `ValidationAttribute` extensibility.
+- Display name, data classification masking, and structured `SecureHive.ErrorOr` error integration with property metadata.
+- Automatic ASP.NET Core Minimal API endpoint validation in `SecureHive.Validation.AspNetCore` with request services, cancellation, collection traversal, `.resx` message localization, standard validation problem responses, and `DisableValidation()` support.

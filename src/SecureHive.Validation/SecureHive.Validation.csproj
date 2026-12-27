@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>
+      Source-generated object validation for .NET applications with SecureHive.ErrorOr errors.
+    </Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SecureHive.ErrorOr"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SecureHive.Validation.Generator\SecureHive.Validation.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\SecureHive.Validation.Generator\bin\$(Configuration)\netstandard2.0\SecureHive.Validation.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+  </ItemGroup>
+
+</Project>
